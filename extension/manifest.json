@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "同质化检测",
+  "version": "0.1.0",
+  "description": "在任何页面一键查看当前浏览器的指纹暴露面，小窗展示，完全离线。",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "homogenize@privacy-browser.local",
+      "strict_min_version": "128.0"
+    }
+  },
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "action": {
+    "default_title": "同质化检测",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon.svg",
+      "32": "icons/icon.svg"
+    }
+  },
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ]
+}

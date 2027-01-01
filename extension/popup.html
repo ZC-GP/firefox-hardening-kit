@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+<title>同质化检测</title>
+</head>
+<body>
+<header>
+  <div class="ttl">
+    <span>同质化检测</span>
+    <span class="ctx" id="ctx">检测中</span>
+  </div>
+  <button id="again" type="button" title="重新检测">↻</button>
+</header>
+
+<section class="stats">
+  <span class="st s-ok"><b id="n-ok">–</b>已归一</span>
+  <span class="st s-off"><b id="n-off">–</b>已关闭</span>
+  <span class="st s-warn"><b id="n-warn">–</b>需注意</span>
+  <span class="st s-info"><b id="n-info">–</b>参考</span>
+</section>
+
+<p class="hint" id="hint">正在读取当前页面…</p>
+
+<div id="list" class="list"></div>
+
+<footer>离线计算 · 不发送任何数据</footer>
+
+<script src="probe-core.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

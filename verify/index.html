@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>指纹自检</title>
+<link rel="stylesheet" href="verify.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <div>
+      <h1>指纹自检</h1>
+      <p class="sub">完全离线运行。本页不加载任何外部资源，也不会把检测结果发往任何服务器。</p>
+    </div>
+    <button id="rerun" type="button">重新检测</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="stats" aria-label="统计">
+    <div class="stat s-ok"><b id="n-ok">–</b><span>已归一</span></div>
+    <div class="stat s-off"><b id="n-off">–</b><span>已关闭</span></div>
+    <div class="stat s-warn"><b id="n-warn">–</b><span>需注意</span></div>
+    <div class="stat s-info"><b id="n-info">–</b><span>参考项</span></div>
+  </section>
+
+  <p class="hint" id="hint">检测中…</p>
+
+  <div id="groups"></div>
+
+  <footer class="foot">
+    <p>判断只是启发式：<b>已归一</b>表示取值落在通用区间，<b>已关闭</b>表示该接口不可用，<b>需注意</b>表示该值可能具备唯一性。</p>
+    <p>注意：测不出来的项不代表没泄漏，TLS 指纹、HTTP/2 帧特征、IP 这三项本页无法检测。</p>
+  </footer>
+</main>
+
+<!-- 探针与扩展弹窗共用同一份：extension/probe-core.js -->
+<script src="../extension/probe-core.js"></script>
+<script src="verify.js"></script>
+</body>
+</html>

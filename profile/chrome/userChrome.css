@@ -1,0 +1,5 @@
+/* 精简工具栏：隐藏 Firefox View 与账号按钮，减少可点错的入口 */
+#firefox-view-button,
+#fxa-toolbar-menu-button {
+  display: none !important;
+}
