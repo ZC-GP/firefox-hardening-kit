@@ -55,7 +55,7 @@ powershell -ExecutionPolicy Bypass -File scripts\fetch-engine.ps1   # 下载 Fir
 start.cmd
 ```
 
-也可以直接下载 ZIP 解压后执行后两条。`fetch-engine.ps1` 从 Mozilla 官方地址取 ESR 安装包，哈希不匹配会删除并中止。
+也可以直接下载 ZIP 解压后执行后两条。`fetch-engine.ps1` 从 Mozilla 官方地址取 ESR 安装包：优先 6 连接分片并行下载（慢网回退单线程），对照官方 `SHA256SUMS` 校验，哈希不匹配会删除并中止。解包优先用本机 7-Zip，其次 bsdtar，都没有时回退到安装包的静默安装模式。
 
 首次启动会自动打开自检页；扩展 `extension.xpi` 在启动时自动重建并同步进 profile，无需手动安装。
 
@@ -113,7 +113,8 @@ start.cmd standard work      # 第二个参数 = 身份名，独立 profile
 4. **引擎不会自动更新**。ESR 点版本发布后需自行更新：删除 `engine\firefox-esr` 后重跑 `fetch-engine.ps1`，或替换目录。停止维护后旧引擎不再有安全更新，这是本套件最大的现实风险。
 5. **RFP 的取值随内核版本变化**，自检页的判断是启发式，换版本后请重跑一次。
 6. **扩展未签名**：只适用于本套件的便携 ESR 引擎。
-7. **匿名性上限由出口与账号决定**：同一 IP 登录同一账号，浏览器层做得再干净也没用。
+7. **静默安装会写注册表**：本机没有 7-Zip 时，`fetch-engine.ps1` 回退到 Mozilla 安装包的静默安装，会在 `HKLM/HKCU\SOFTWARE\Mozilla\Firefox` 留下条目并生成卸载项，不是严格意义上的绿色软件。介意的话装个 7-Zip 后删掉 `engine\firefox-esr` 重跑，解包出来就是纯目录。
+8. **匿名性上限由出口与账号决定**：同一 IP 登录同一账号，浏览器层做得再干净也没用。
 
 ## 常见问题
 

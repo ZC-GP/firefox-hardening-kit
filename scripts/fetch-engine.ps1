@@ -30,13 +30,75 @@ function Get-Sha256([string]$path) {
     return (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
-# 1. 解析出实际版本号（product 地址会 302 到带版本号的路径）
+# 下载：优先 6 连接分片并行（curl --parallel -K），服务器不支持 Range 或分片不完整时回退单线程。
+# 最终都以 SHA256 校验为准，分片拼错会在下一步被抓出来。
+function Invoke-Download([string]$u, [string]$out) {
+    $size = 0
+    try {
+        $hdr = (& $curl -sIL -m 30 $u | Out-String)
+        $m = [regex]::Matches($hdr, "(?im)^content-length:\s*(\d+)\s*$")
+        if ($m.Count -gt 0) { $size = [int64]$m[$m.Count - 1].Groups[1].Value }
+    } catch { }
+
+    if ($size -gt 4MB) {
+        $parts = 6
+        $chunk = [int64][math]::Ceiling($size / $parts)
+        $dir = "$out.parts"
+        if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        $lines = @()
+        # curl 的 -K 配置文件里反斜杠是转义符，路径必须写成正斜杠
+        $cfgDir = $dir.Replace('\', '/')
+        for ($i = 0; $i -lt $parts; $i++) {
+            $s = $i * $chunk
+            $e = [math]::Min($size - 1, $s + $chunk - 1)
+            if ($i -gt 0) { $lines += "next" }
+            $lines += "url = `"$u`""
+            $lines += "range = `"$s-$e`""
+            $lines += "output = `"$cfgDir/part$i`""
+            $lines += "silent"
+            $lines += "show-error"
+        }
+        $cfg = Join-Path $dir "curl.cfg"
+        Set-Content -LiteralPath $cfg -Value $lines -Encoding ASCII
+        Write-Host "分片并行下载（$parts 路）..."
+        try { & $curl -L --parallel --parallel-max $parts -K $cfg | Out-Null } catch { }
+        $ok = $true
+        for ($i = 0; $i -lt $parts; $i++) {
+            $pf = Join-Path $dir "part$i"
+            $s = $i * $chunk
+            $e = [math]::Min($size - 1, $s + $chunk - 1)
+            if (-not (Test-Path -LiteralPath $pf) -or (Get-Item -LiteralPath $pf).Length -ne ($e - $s + 1)) { $ok = $false; break }
+        }
+        if ($ok) {
+            $fs = [System.IO.File]::Open($out, [System.IO.FileMode]::Create)
+            try {
+                for ($i = 0; $i -lt $parts; $i++) {
+                    $bytes = [System.IO.File]::ReadAllBytes((Join-Path $dir "part$i"))
+                    $fs.Write($bytes, 0, $bytes.Length)
+                }
+            } finally { $fs.Close() }
+            Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+            return $true
+        }
+        Write-Host "分片不完整，回退单线程下载 ..."
+        Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Force }
+    }
+
+    & $curl -sS -L -C - --retry 5 --retry-delay 3 --retry-all-errors -o $out $u
+    return (Test-Path -LiteralPath $out)
+}
+
+# 1. 解析出实际版本号与最终地址（product 地址会 302 到带版本号的路径；
+#    并行分片必须直接打到最终地址，带 302 的地址在 curl --parallel 下重定向行为不稳定）
 $ver = ""
+$effective = ""
 try {
     $effective = (& $curl -sIL -m 30 -o NUL -w "%{url_effective}" $Url | Out-String).Trim()
     if ($effective -match "/releases/([^/]+)/") { $ver = $Matches[1] }
 } catch { }
-if (-not $ver) {
+if (-not $ver -or -not $effective) {
     Write-Host "[!] 无法从下载地址解析版本号，已中止。"
     Write-Host "    请用 -Url 指定带版本号的安装包地址，例如："
     Write-Host "    https://download-installer.cdn.mozilla.net/pub/firefox/releases/153.9.0esr/win64/zh-CN/Firefox%20Setup%20153.9.0esr.exe"
@@ -76,8 +138,7 @@ if (Test-Path -LiteralPath $exe) {
 }
 if (-not (Test-Path -LiteralPath $exe)) {
     Write-Host "下载 Firefox ESR 安装包 ..."
-    & $curl -L -C - --retry 5 --retry-delay 3 --retry-all-errors -o $exe $Url
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe)) {
+    if (-not (Invoke-Download $effective $exe)) {
         Write-Host "[!] 下载失败。可换网络后重试。"
         exit 1
     }
